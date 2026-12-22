@@ -219,7 +219,7 @@ main { position: relative; z-index: 1; padding: 11rem 5% 3rem; min-height: calc(
 .budget-heading h2 { margin: .35rem 0 .6rem; }
 .budget-heading p { margin: 0; }
 .eyebrow { color: var(--main-color); font-size: 1.15rem; font-weight: 500; letter-spacing: .12em; }
-.source-chip { color: var(--muted-color); font-size: 1.25rem; }
+.source-chip { max-width: 48rem; color: var(--muted-color); font-size: 1.2rem; line-height: 1.55; text-align: right; white-space: normal; }
 .budget-alert-card { display: flex; align-items: flex-start; gap: 1.4rem; padding: 1.8rem; border: .1rem solid rgba(255, 107, 107, .26); border-radius: 1.4rem; background: linear-gradient(110deg, rgba(255, 107, 107, .1), rgba(50, 57, 70, .96) 54%); }
 .alert-symbol { display: grid; width: 3.6rem; height: 3.6rem; flex: none; place-items: center; border-radius: 1rem; background: rgba(255, 107, 107, .18); color: #ff8686; font-size: 2rem; font-weight: 700; }
 .alert-copy { min-width: 0; }
@@ -301,6 +301,7 @@ main { position: relative; z-index: 1; padding: 11rem 5% 3rem; min-height: calc(
   .alert-title-row, .section-heading { align-items: flex-start; flex-direction: column; }
   .budget-over-card { padding: 1.35rem; }
   .budget-footnote { text-align: left; }
+  .source-chip { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
