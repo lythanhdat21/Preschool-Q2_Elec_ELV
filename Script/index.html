@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
 
   <header class="site-header">
-    <a href="#ton" class="logo" title="Preschool Q2 · Elec/ELV">
+    <a href="#han-muc" class="logo" title="Preschool Q2 · Elec/ELV">
       <span class="logo-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
       </span>
@@ -26,6 +26,10 @@
     </button>
     <nav id="nav">
       <span class="nav-ink" aria-hidden="true"></span>
+      <a href="#han-muc" data-tab="han-muc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+        Đối chiếu hạn mức
+      </a>
       <a href="#ton" data-tab="ton">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
         Theo dõi tồn
@@ -60,6 +64,74 @@
         </button>
       </div>
       <input id="fileInput" type="file" accept=".xlsx,.xlsm" hidden>
+    </section>
+
+    <!-- TAB 0: ĐỐI CHIẾU HẠN MỨC NGÂN SÁCH -->
+    <section class="doc-tab budget-tab" id="tab-han-muc" hidden>
+      <div class="budget-heading">
+        <div>
+          <span class="eyebrow">NGÂN SÁCH A · MUA HÀNG THỰC TẾ B</span>
+          <h2>Đối chiếu hạn mức vật tư</h2>
+          <p class="muted">Các mặt hàng đã mua đang nằm trong ngân sách số lượng hay đã vượt dự toán?</p>
+        </div>
+        <div class="source-chip">Đối chiếu theo dữ liệu file hiện có</div>
+      </div>
+
+      <article class="budget-alert-card">
+        <div class="alert-symbol" aria-hidden="true">!</div>
+        <div class="alert-copy">
+          <div class="alert-title-row"><h3>Đã vượt số lượng dự toán</h3><span class="status-pill status-over">3 mặt hàng</span></div>
+          <p>Nhóm ổ cắm Legrand đã mua vượt số lượng ở cả ba mã đối chiếu. File B chưa ghi đơn giá nên chưa xác định được phần vượt thành tiền.</p>
+        </div>
+      </article>
+
+      <div class="budget-over-grid">
+        <article class="budget-over-card">
+          <div class="over-card-top"><span class="product-code">572633</span><span class="status-pill status-over">Vượt 9</span></div>
+          <h3>Hạt ổ cắm đôi 3 chấu</h3>
+          <div class="compare-line"><span>Dự toán A</span><b>98 hạt</b></div>
+          <div class="compare-line actual"><span>Đã mua B</span><b>107 hạt</b></div>
+          <div class="over-track"><span style="width:100%"></span><i style="left:91.6%"></i></div>
+          <small class="over-caption">Đã mua 109% hạn mức · chưa có đơn giá</small>
+        </article>
+        <article class="budget-over-card">
+          <div class="over-card-top"><span class="product-code">575011</span><span class="status-pill status-over">Vượt 46</span></div>
+          <h3>Mặt che ổ cắm</h3>
+          <div class="compare-line"><span>Dự toán A</span><b>98 cái</b></div>
+          <div class="compare-line actual"><span>Đã mua B</span><b>144 cái</b></div>
+          <div class="over-track"><span style="width:100%"></span><i style="left:68.1%"></i></div>
+          <small class="over-caption">Đã mua 147% hạn mức · chưa có đơn giá</small>
+        </article>
+        <article class="budget-over-card">
+          <div class="over-card-top"><span class="product-code">576040</span><span class="status-pill status-over">Vượt 46</span></div>
+          <h3>Khung gá nâng đỡ thiết bị</h3>
+          <div class="compare-line"><span>Dự toán A</span><b>98 cái</b></div>
+          <div class="compare-line actual"><span>Đã mua B</span><b>144 cái</b></div>
+          <div class="over-track"><span style="width:100%"></span><i style="left:68.1%"></i></div>
+          <small class="over-caption">Đã mua 147% hạn mức · chưa có đơn giá</small>
+        </article>
+      </div>
+
+      <aside class="budget-note">
+        <b>Cần xác nhận trước khi chốt phần vượt:</b> mô tả quy cách trong A và B có khác nhau. Hãy kiểm tra đúng cấu hình hàng đã mua; sau đó bổ sung đơn giá để xác định phần vượt ngân sách tiền.
+      </aside>
+
+      <section class="budget-cable-section">
+        <div class="section-heading">
+          <div><h3>Dây điện · còn trong hạn mức</h3><p class="muted">Số lượng mua chưa chạm dự toán ở cả hai loại dây.</p></div>
+          <span class="status-pill status-ok">2 mặt hàng trong hạn mức</span>
+        </div>
+        <div class="table-scroll budget-table-scroll">
+          <table class="data-table budget-table">
+            <thead><tr><th>Vật tư</th><th class="num">Dự toán A</th><th class="num">Đã mua B</th><th class="num">Còn theo SL</th><th>Tiến độ SL</th><th class="val">Hạn mức tiền A</th><th class="val">Đã mua B</th><th class="val">Còn hạn mức tiền</th><th>Tiến độ tiền</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-name"><b>Dây điện CV 1.5 mm²</b><span class="code">Cấp nguồn đèn</span></td><td class="num">3.300 m</td><td class="num">600 m</td><td class="num remaining">2.700 m</td><td><div class="progress-wrap"><span style="width:18.2%"></span></div><small class="progress-label">18%</small></td><td class="val amount">29.221.500 đ</td><td class="val amount">4.445.200 đ</td><td class="val money-remaining">24.776.300 đ</td><td><div class="progress-wrap money-progress"><span style="width:15.2%"></span></div><small class="progress-label">15,2%</small></td><td><span class="status-pill status-ok">Trong hạn mức</span></td></tr>
+              <tr><td class="cell-name"><b>Dây điện CV 2.5 mm²</b><span class="code">Cấp nguồn quạt trần</span></td><td class="num">667 m</td><td class="num">200 m</td><td class="num remaining">467 m</td><td><div class="progress-wrap"><span style="width:30%"></span></div><small class="progress-label">30%</small></td><td class="val amount">9.204.600 đ</td><td class="val amount">2.449.440 đ</td><td class="val money-remaining">6.755.160 đ</td><td><div class="progress-wrap money-progress"><span style="width:26.6%"></span></div><small class="progress-label">26,6%</small></td><td><span class="status-pill status-ok">Trong hạn mức</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div class="budget-footnote">Nguồn đối chiếu: file ngân sách A <b>Presup_Tổng hợp báo giá</b> và file mua hàng B <b>Tồn kho.xlsx</b>.</div>
     </section>
 
     <!-- TAB 1: THEO DÕI TỒN -->
@@ -148,6 +220,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="data.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

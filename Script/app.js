@@ -135,7 +135,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { buildMod
 if (typeof window !== 'undefined') (() => {
   const $ = s => document.querySelector(s);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TABS = ['ton', 'gia', 'do-thi'];
+  const TABS = ['han-muc', 'ton', 'gia', 'do-thi'];
   const T = CAU_HINH.nguongSapHet;
   const state = { data: null, sig: '', tab: null, selected: '1', search: { ton: '', gia: '' }, changed: new Set(), charts: {}, modified: null };
 
@@ -296,13 +296,18 @@ if (typeof window !== 'undefined') (() => {
 
   /* ---- Điều hướng tab (#ton, #gia, #do-thi, #do-thi/3) ---- */
   function route() {
+    if (!state.data) {
+      const [requested] = location.hash.replace('#', '').split('/');
+      if (requested === 'han-muc' || !requested) showTab('han-muc');
+      return;
+    }
     const [tab, key] = location.hash.replace('#', '').split('/');
-    const t = TABS.includes(tab) ? tab : 'ton';
+    const t = TABS.includes(tab) ? tab : 'han-muc';
     if (t === 'do-thi' && key && state.data && state.data.items.some(i => i.key === key)) state.selected = key;
     showTab(t);
   }
   function showTab(tab) {
-    if (!state.data) return;
+    if (!state.data && tab !== 'han-muc') return;
     const changed = tab !== state.tab;
     state.tab = tab;
     TABS.forEach(t => { $('#tab-' + t).hidden = t !== tab; });
@@ -325,6 +330,7 @@ if (typeof window !== 'undefined') (() => {
   function renderTab(tab, animate) {
     const sec = $('#tab-' + tab);
     if (animate) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+    if (tab === 'han-muc') return;
     if (tab === 'ton') renderTon();
     if (tab === 'gia') renderGia();
     if (tab === 'do-thi') renderChartTab(animate);
@@ -545,6 +551,7 @@ if (typeof window !== 'undefined') (() => {
   }
 
   bind();
+  route();
   particles();
   load(false);
   setInterval(() => { if (!document.hidden) load(true); }, Math.max(15, CAU_HINH.tuCapNhatGiay) * 1000);
