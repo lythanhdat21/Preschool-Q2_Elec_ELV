@@ -22,7 +22,7 @@ window.DU_TOAN = [
     { ten: 'Dây điện đơn CV 1.5 mm²', ma: 'Cadivi CV-1.5', dvt: 'm', sl: 3300, gia: 8855, cuon: 100, khop: /(^|[^cv])cv(\/lf)?[ -]*1[.,]5/ },
     { ten: 'Dây điện đơn CV 2.5 mm²', ma: 'Cadivi CV-2.5', dvt: 'm', sl: 667, gia: 13800, cuon: 100, khop: /(^|[^cv])cv(\/lf)?[ -]*2[.,]5/ },
     { ten: 'Cút nối dây nhanh 3 cổng', ma: '', dvt: 'lô', sl: 1, gia: 2000000, lo: true, khop: /cút nối/ },
-    { ten: 'Ty ren, tắc kê, kẹp treo ống trên trần', ma: 'VTP-TREO', dvt: 'lô', sl: 1, gia: 25000000, lo: true, khop: /ty ren|tắc kê đạn|cáp treo/ },
+    { ten: 'Ty ren, tắc kê, kẹp treo ống trên trần', ma: 'VTP-TREO', dvt: 'lô', sl: 1, gia: 25000000, lo: true, khop: /ty ren|tắc kê đạn|cáp treo|lông đền/ },
     { ten: 'Băng keo cách điện, dây thít, nhãn đánh dấu mạch', ma: 'VTP-DQ', dvt: 'lô', sl: 1, gia: 2000000, lo: true, khop: /băng keo|dây rút|dây thít|nhãn in/ },
   ] },
   { nhom: 'Ổ cắm', hang: [
@@ -80,6 +80,6 @@ window.DU_TOAN = [
   { nhom: 'Dùng chung nhiều gói', hang: [
     { ten: 'Ống nhựa cứng PVC D20 (cây 2,9 m)', ma: 'Sino SP9020', dvt: 'cây', sl: 1050, gia: 18400, dong: 4, khop: /ống (điện|nhựa|luồn|pvc|cứng)[^0-9]*20(?!\d)/, ghiChu: 'Gộp Đèn-Quạt 510, PA 80, Tel-Data 160, Façade 300' },
     { ten: 'Ống ruột gà PVC D20', ma: 'Sino SP9020CM', dvt: 'm', sl: 551, gia: 3500, dong: 2, cuon: 50, khop: /ruột gà[^0-9]*20(?!\d)/, ghiChu: 'Gộp Đèn-Quạt 401 m và Façade 3 cuộn; tính 50 m/cuộn' },
-    { ten: 'Phụ kiện ống PVC D20 (khớp nối, kẹp, hộp nối)', ma: 'Sino PK-D20', dvt: 'lô', sl: 3, gia: 4000000 / 3, dong: 3, lo: true, khop: /(kẹp|noi|nối|noi rang|ngã \d\/) ?20(?!\d)/ },
+    { ten: 'Phụ kiện ống PVC D20 (khớp nối, kẹp, hộp nối)', ma: 'Sino PK-D20', dvt: 'lô', sl: 3, gia: 4000000 / 3, dong: 3, lo: true, khop: /(kẹp|noi|nối|noi rang|ngã \d\/|hộp boch|hộp nối) ?20(?!\d)/ },
   ] },
 ];
