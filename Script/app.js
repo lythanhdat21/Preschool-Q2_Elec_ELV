@@ -300,7 +300,7 @@ if (typeof window !== 'undefined') (() => {
 
     const q = norm(state.search);
     const hop = n => h => h.tt === 'chua' && (!q || norm(`${h.ten} ${h.ma} ${n}`).includes(q));
-    $('#tblChua').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="num">Số lượng cần mua</th><th class="val">Đơn giá dự toán</th><th class="val">Thành tiền (đ)</th>',
+    $('#tblChua').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="num">Số lượng</th><th class="val">Đơn giá dự toán</th><th class="val">Thành tiền (đ)</th>',
       nhom.map(n => ({ ...n, hang: n.hang.filter(hop(n.nhom)) })).filter(n => n.hang.length).map(n =>
         `<tr class="group-row"><td class="cell-name">${esc(n.nhom)}</td><td class="num">${n.hang.length} mặt hàng</td><td></td><td class="val">${vnd(tong(n.hang))}</td></tr>`
         + n.hang.map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="val">${vnd(h.gia)}</td><td class="val">${vnd(h.tien)}</td></tr>`).join('')).join(''), 4);
@@ -310,6 +310,12 @@ if (typeof window !== 'undefined') (() => {
 
     $('#tblLo').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="val">Dự toán (đ)</th><th>Hàng liên quan đã mua</th>',
       loc('lo').map(h => `<tr>${tenO(h)}<td class="val">${vnd(h.tien)}</td><td class="cell-note">${esc([...new Set(h.hits.map(i => i.name))].join(', '))}</td></tr>`).join(''), 3);
+
+    // nhãn cột cho từng ô, dùng khi điện thoại hiện mỗi dòng thành một thẻ (xem style.css)
+    document.querySelectorAll('#tab-chua-mua table').forEach(t => {
+      const nhan = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+      t.querySelectorAll('tbody tr:not(.empty-row)').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.nhan = nhan[i]; }));
+    });
   }
 
   /* ---- Sự kiện ---- */

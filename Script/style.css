@@ -227,6 +227,45 @@ main { position: relative; z-index: 1; padding: 11rem 5% 3rem; min-height: calc(
   .budget-footnote { text-align: left; }
 }
 
+/* ===== Tab Chưa mua trên iPad và điện thoại ===== */
+#state:not([hidden]) ~ #tab-chua-mua { display: none; }   /* đang tải thì chưa hiện các khung trống */
+@media screen and (max-width: 1200px) {
+  #tab-chua-mua .totals-box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin: 0; }
+  #tab-chua-mua .totals-box > div { min-width: 0; justify-content: space-between; }
+  #tab-chua-mua .totals-box span { font-size: 13px; white-space: normal; }
+  #tab-chua-mua .totals-box strong { font-size: 17px; white-space: normal; }
+  #tab-chua-mua .toolbar { margin: 0; }
+  #tab-chua-mua .search { width: 100%; }
+  #tab-chua-mua .search input { font-size: 16px; }   /* dưới 16px thì iPhone/iPad tự phóng to khi bấm vào */
+  #tab-chua-mua .muted { font-size: 14px; }
+  #tab-chua-mua .data-table { font-size: 15px; }
+  #tab-chua-mua .data-table th { white-space: normal; }
+  #tab-chua-mua .data-table .cell-name { min-width: 0; max-width: none; }
+  #tab-chua-mua .data-table .code { font-size: 13px; }
+  #tab-chua-mua .cell-note { min-width: 0; font-size: 14px; }
+  #tab-chua-mua .budget-footnote { font-size: 13px; text-align: left; }
+}
+@media screen and (max-width: 640px) {
+  #tab-chua-mua .totals-box { grid-template-columns: 1fr; }
+  #tab-chua-mua .data-table, #tab-chua-mua .data-table tbody { display: block; }
+  #tab-chua-mua .data-table thead { display: none; }
+  #tab-chua-mua .data-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; align-items: end; padding: 12px 14px; border-bottom: .1rem solid var(--line-color); }
+  #tab-chua-mua .data-table td { display: block; padding: 0; border: 0; text-align: left; }
+  #tab-chua-mua .data-table td::before { content: attr(data-nhan); display: block; margin-bottom: 2px; color: var(--muted-color); font-size: 12px; font-weight: 400; white-space: normal; }
+  #tab-chua-mua .data-table td.cell-name { grid-column: 1 / -1; position: static; box-shadow: none; background: none; font-weight: 500; }
+  #tab-chua-mua .data-table td.cell-name::before { content: none; }
+  #tab-chua-mua .data-table td.cell-note, #tab-chua-mua .data-table .empty-row td { grid-column: 1 / -1; }
+  #tab-chua-mua .data-table td.val:last-child { grid-column: 3; text-align: right; }
+  #tab-chua-mua #tblTongKet td.val:last-child { grid-column: 2 / -1; }
+  #tab-chua-mua .data-table .group-row { background: #2a303a; }
+  #tab-chua-mua .data-table .group-row td { background: none; }
+  /* dòng tên nhóm: tên bên trái, tổng tiền bên phải */
+  #tblChua .group-row td::before, #tblChua .group-row td.num, #tblChua .group-row td:nth-child(3) { display: none !important; }
+  #tab-chua-mua #tblChua .group-row { grid-template-columns: 1fr auto; }
+  #tab-chua-mua #tblChua .group-row td.cell-name { grid-column: 1; }
+  #tab-chua-mua #tblChua .group-row td.val:last-child { grid-column: 2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   #particles { display: none; }
