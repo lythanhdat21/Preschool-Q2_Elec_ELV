@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
@@ -68,7 +68,7 @@
         <div class="totals-box" id="totHanMuc"></div>
       </div>
       <section class="budget-cable-section">
-        <div class="section-heading"><div><h3>Hàng đã mua so với dự toán</h3><p class="muted">Tiền tính theo đơn giá chưa VAT. Vật tư phụ dự toán theo “lô” xem ở tab Chưa mua.</p></div></div>
+        <div class="section-heading"><div><h3>Hàng đã mua so với dự toán</h3><p class="muted">Tiền tính theo đơn giá chưa VAT. Tiền phần thiếu = số lượng còn thiếu × đơn giá dự toán. Vật tư phụ dự toán theo “lô” xem ở tab Chưa mua.</p></div></div>
         <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblHanMuc"></table></div>
       </section>
       <section class="budget-cable-section">
@@ -98,10 +98,6 @@
         <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblXacNhan"></table></div>
       </section>
       <section class="budget-cable-section">
-        <div class="section-heading"><div><h3>Mua chưa đủ số lượng</h3><p class="muted">Đã mua một phần so với dự toán.</p></div></div>
-        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblThieu"></table></div>
-      </section>
-      <section class="budget-cable-section">
         <div class="section-heading"><div><h3>Vật tư phụ tính theo lô</h3><p class="muted">Đã mua một số món. Dự toán chỉ ghi “lô” nên không xác định được còn thiếu bao nhiêu.</p></div></div>
         <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblLo"></table></div>
       </section>
@@ -122,6 +118,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="data.js"></script>
   <script src="du_toan.js?v=2"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

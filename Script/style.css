@@ -184,6 +184,11 @@ main { position: relative; z-index: 1; padding: 11rem 5% 3rem; min-height: calc(
 .budget-tab > * { min-width: 0; }
 .buy-table tbody tr { cursor: default; }
 .buy-table .group-row td, .buy-table .group-row:hover td.cell-name { background: #2a303a; color: var(--main-color); font-weight: 500; }
+.totals-box .link a { display: block; }
+.totals-box .link a:hover { color: var(--main-color); }
+#tblHanMuc th, #tblHanMuc td { padding-left: 1rem; padding-right: 1rem; }
+#tblHanMuc td.cell-name { min-width: 22rem; }
+#tblHanMuc .progress-wrap { width: 7rem; }
 .buy-table .remaining { color: var(--warn-color); }
 .buy-table .cell-note { white-space: normal; min-width: 26rem; color: var(--muted-color); font-size: 1.3rem; }
 

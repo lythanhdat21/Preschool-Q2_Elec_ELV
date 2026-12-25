@@ -265,15 +265,15 @@ if (typeof window !== 'undefined') (() => {
       ['Vượt số lượng', `${vuot.length} mặt hàng`, vuot.length ? 'warn' : ''],
       ['Vượt tiền', `${coGia.filter(h => h.daChi > h.tien).length} / ${coGia.length} món có đơn giá`],
     ]);
-    $('#tblHanMuc').innerHTML = bang('<th class="cell-name">Vật tư</th><th class="num">Dự toán</th><th class="num">Đã mua</th><th class="num">Còn / vượt</th><th>Tiến độ SL</th><th class="val">Hạn mức tiền (đ)</th><th class="val">Tiền đã mua (đ)</th><th class="val">Còn hạn mức (đ)</th><th>Tiến độ tiền</th>',
+    $('#tblHanMuc').innerHTML = bang('<th class="cell-name">Vật tư</th><th class="num">Dự toán</th><th class="num">Đã mua</th><th class="num">Còn / vượt</th><th>Tiến độ SL</th><th class="val">Hạn mức tiền (đ)</th><th class="val">Tiền đã mua (đ)</th><th class="val">Còn hạn mức (đ)</th><th>Tiến độ tiền</th><th class="val">Tiền phần thiếu (đ)</th>',
       [...ds].sort((a, b) => b.mua / b.sl - a.mua / a.sl).map(h => {
         const qua = h.mua > h.sl, co = h.daChi != null;
         return `<tr>${tenO({ ...h, ma: [h.ma, h.ghiChu].filter(Boolean).join(' · ') })}<td class="num">${sl(h.sl, h.dvt)}</td><td class="num">${sl(h.mua, h.dvt)}</td>
           <td class="num"><span class="status-pill ${qua ? 'status-over' : 'status-ok'}">${qua ? 'Vượt' : 'Còn'} ${sl(Math.abs(h.sl - h.mua), h.dvt)}</span></td><td>${thanh(h.mua / h.sl, qua ? 'over-progress' : '')}</td>
           <td class="val">${vnd(h.tien)}</td><td class="val">${co ? vnd(h.daChi) : 'Chưa ghi giá'}</td><td class="val">${co ? vnd(h.tien - h.daChi) : '–'}</td>
-          <td>${co ? thanh(h.daChi / h.tien, 'money-progress') : '–'}</td></tr>`;
+          <td>${co ? thanh(h.daChi / h.tien, 'money-progress') : '–'}</td><td class="val remaining">${h.thieu ? vnd(h.thieu * h.gia) : '–'}</td></tr>`;
       }).join('')
-      + (coGia.length ? `<tr class="group-row"><td class="cell-name">Cộng ${coGia.length} mặt hàng có đơn giá</td><td colspan="4"></td><td class="val">${vnd(cong(coGia, 'tien'))}</td><td class="val">${vnd(cong(coGia, 'daChi'))}</td><td class="val">${vnd(cong(coGia, 'tien') - cong(coGia, 'daChi'))}</td><td></td></tr>` : ''), 9);
+      + (coGia.length ? `<tr class="group-row"><td class="cell-name">Cộng ${coGia.length} mặt hàng có đơn giá</td><td colspan="4"></td><td class="val">${vnd(cong(coGia, 'tien'))}</td><td class="val">${vnd(cong(coGia, 'daChi'))}</td><td class="val">${vnd(cong(coGia, 'tien') - cong(coGia, 'daChi'))}</td><td></td><td class="val">${vnd(coGia.reduce((s, h) => s + h.thieu * h.gia, 0))}</td></tr>` : ''), 10);
 
     const dongGoi = (ten, a, b, k = '') => `<tr class="${k}"><td class="cell-name">${esc(ten)}</td><td class="val">${vnd(a)}</td><td class="val">${vnd(b)}</td><td class="val">${vnd(a + b)}</td><td class="val">${vnd((a + b) * 1.08)}</td></tr>`;
     $('#tblGoi').innerHTML = bang('<th class="cell-name">Hạng mục</th><th class="val">Vật tư (đ)</th><th class="val">Nhân công (đ)</th><th class="val">Trước VAT (đ)</th><th class="val">Sau VAT 8% (đ)</th>',
@@ -290,7 +290,7 @@ if (typeof window !== 'undefined') (() => {
     const thieu = loc('thieu'), tienThieu = thieu.reduce((s, h) => s + h.thieu * h.gia, 0);
     oTong($('#totChua'), [
       ['Chưa mua', `${dong(chua)} / ${dong(all)} dòng · ${vnd(tong(chua))} đ`],
-      ['Phần còn thiếu của hàng đã mua một phần', `${thieu.length} mặt hàng · ${vnd(tienThieu)} đ`],
+      ['Phần còn thiếu của hàng đã mua một phần', `<a href="#han-muc" title="Xem ở tab Đối chiếu hạn mức">${thieu.length} mặt hàng · ${vnd(tienThieu)} đ ›</a>`, 'link'],
       ['Tổng ngân sách còn phải mua (chưa VAT)', `${vnd(tong(chua) + tienThieu)} đ`, 'grand-total'],
     ]);
     const nhomTT = [['Chưa mua', 'chua'], ['Cần xác nhận', 'xacnhan'], ['Mua chưa đủ số lượng', 'thieu'], ['Vật tư phụ tính theo lô, đã mua một số món', 'lo'], ['Đã mua đủ hoặc vượt', 'du']];
@@ -307,9 +307,6 @@ if (typeof window !== 'undefined') (() => {
 
     $('#tblXacNhan').innerHTML = bang('<th class="cell-name">Mặt hàng dự toán</th><th class="num">Số lượng</th><th class="val">Thành tiền (đ)</th><th>Cần kiểm tra</th>',
       loc('xacnhan').map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="val">${vnd(h.tien)}</td><td class="cell-note">${esc(h.ghiChu)}</td></tr>`).join(''), 4);
-
-    $('#tblThieu').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="num">Dự toán</th><th class="num">Đã mua</th><th class="num">Còn thiếu</th><th class="val">Tiền phần thiếu (đ)</th><th>Ghi chú</th>',
-      loc('thieu').map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="num">${sl(h.mua, h.dvt)}</td><td class="num remaining">${sl(h.thieu, h.dvt)}</td><td class="val">${vnd(h.thieu * h.gia)}</td><td class="cell-note">${esc(h.ghiChu || '')}</td></tr>`).join(''), 6);
 
     $('#tblLo').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="val">Dự toán (đ)</th><th>Hàng liên quan đã mua</th>',
       loc('lo').map(h => `<tr>${tenO(h)}<td class="val">${vnd(h.tien)}</td><td class="cell-note">${esc([...new Set(h.hits.map(i => i.name))].join(', '))}</td></tr>`).join(''), 3);
