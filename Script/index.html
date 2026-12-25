@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Theo dõi tồn kho</title>
-  <meta name="description" content="Theo dõi tồn kho và đơn giá vật tư theo thời gian.">
+  <title>Theo dõi mua vật tư</title>
+  <meta name="description" content="Đối chiếu hạn mức và danh sách vật tư chưa mua.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237cf03d' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M21 8 12 3 3 8v8l9 5 9-5V8Z'/%3E%3Cpath d='m3 8 9 5 9-5M12 13v8'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
@@ -30,17 +30,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
         Đối chiếu hạn mức
       </a>
-      <a href="#ton" data-tab="ton">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
-        Theo dõi tồn
-      </a>
-      <a href="#gia" data-tab="gia">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
-        Theo dõi đơn giá
-      </a>
-      <a href="#do-thi" data-tab="do-thi">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-5 4 3 5-7"/></svg>
-        Đồ thị
+      <a href="#chua-mua" data-tab="chua-mua">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11L21 7H6"/></svg>
+        Chưa mua
       </a>
     </nav>
   </header>
@@ -134,80 +126,35 @@
       <div class="budget-footnote">Dữ liệu mua hàng lấy từ file <b>Tồn kho.xlsx</b>.</div>
     </section>
 
-    <!-- TAB 1: THEO DÕI TỒN -->
-    <section class="doc-tab" id="tab-ton" hidden>
-      <div class="doc-tab-header">
+    <!-- TAB 1: CHƯA MUA (dự toán ở du_toan.js, hàng đã mua đọc từ sheet Nhập) -->
+    <section class="doc-tab budget-tab" id="tab-chua-mua" hidden>
+      <div class="budget-heading">
         <div>
-          <h2>Theo dõi tồn</h2>
+          <h2>Mặt hàng chưa mua</h2>
+          <p class="muted">Vật tư có trong báo giá revise 10 (Ký nhận) nhưng chưa có trong sheet Nhập</p>
         </div>
-        <div class="totals-box" id="totTon"></div>
+        <div class="totals-box" id="totChua"></div>
       </div>
       <div class="toolbar">
         <label class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" data-search="ton" placeholder="Tìm tên vật liệu…" aria-label="Tìm vật liệu">
+          <input type="search" id="timChua" placeholder="Tìm mặt hàng chưa mua…" aria-label="Tìm mặt hàng chưa mua">
         </label>
-        <span class="hint">Bấm vào một dòng để xem đồ thị của vật liệu đó</span>
       </div>
-      <div class="table-scroll"><table class="data-table" id="tblTon"></table></div>
-    </section>
-
-    <!-- TAB 2: THEO DÕI ĐƠN GIÁ -->
-    <section class="doc-tab" id="tab-gia" hidden>
-      <div class="doc-tab-header">
-        <div>
-          <h2>Theo dõi đơn giá</h2>
-          <p class="muted">Đơn giá (VNĐ) ghi nhận ở mỗi lần mua hàng<span class="project"></span></p>
-        </div>
-        <div class="totals-box" id="totGia"></div>
-      </div>
-      <div class="toolbar">
-        <label class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" data-search="gia" placeholder="Tìm tên vật liệu…" aria-label="Tìm vật liệu">
-        </label>
-        <span class="hint">Ô “–” là ngày không mua hàng</span>
-      </div>
-      <div class="table-scroll"><table class="data-table" id="tblGia"></table></div>
-    </section>
-
-    <!-- TAB 3: ĐỒ THỊ -->
-    <section class="doc-tab" id="tab-do-thi" hidden>
-      <div class="doc-tab-header">
-        <div>
-          <h2>Đồ thị</h2>
-          <p class="muted">Tồn kho và đơn giá theo thời gian<span class="project"></span></p>
-        </div>
-        <div class="totals-box" id="totChart"></div>
-      </div>
-      <div class="picker">
-        <button id="prevBtn" class="round-btn" type="button" aria-label="Vật liệu trước">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        <label class="select-wrap">
-          <span class="select-label">Chọn vật liệu</span>
-          <select id="itemSelect" aria-label="Chọn vật liệu"></select>
-        </label>
-        <button id="nextBtn" class="round-btn" type="button" aria-label="Vật liệu sau">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-      </div>
-      <div class="charts">
-        <figure class="chart-card">
-          <figcaption><span class="dot dot-qty"></span>Tồn kho theo thời gian</figcaption>
-          <div class="chart-area">
-            <canvas id="qtyChart" role="img" aria-label="Đồ thị tồn kho theo thời gian"></canvas>
-            <p class="chart-empty" hidden>Chưa có dữ liệu</p>
-          </div>
-        </figure>
-        <figure class="chart-card">
-          <figcaption><span class="dot dot-price"></span>Đơn giá theo thời gian (VNĐ)</figcaption>
-          <div class="chart-area">
-            <canvas id="priceChart" role="img" aria-label="Đồ thị đơn giá theo thời gian"></canvas>
-            <p class="chart-empty" hidden>Chưa có dữ liệu</p>
-          </div>
-        </figure>
-      </div>
+      <div class="table-scroll"><table class="data-table buy-table" id="tblChua"></table></div>
+      <section class="budget-cable-section">
+        <div class="section-heading"><div><h3>Cần xác nhận</h3><p class="muted">Đã có món tương tự nhưng khác mã hoặc quy cách, chưa tính vào danh sách chưa mua.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblXacNhan"></table></div>
+      </section>
+      <section class="budget-cable-section">
+        <div class="section-heading"><div><h3>Mua chưa đủ số lượng</h3><p class="muted">Đã mua một phần so với dự toán.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblThieu"></table></div>
+      </section>
+      <section class="budget-cable-section">
+        <div class="section-heading"><div><h3>Vật tư phụ tính theo lô</h3><p class="muted">Đã mua một số món. Dự toán chỉ ghi “lô” nên không xác định được còn thiếu bao nhiêu.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblLo"></table></div>
+      </section>
+      <div class="budget-footnote">Không gồm nhân công. Đơn giá là giá dự toán, chưa VAT.</div>
     </section>
   </main>
 
@@ -218,8 +165,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="data.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="du_toan.js?v=1"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

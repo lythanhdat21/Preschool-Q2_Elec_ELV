@@ -1,4 +1,4 @@
-/* Website theo dõi tồn kho – 3 tab: Theo dõi tồn · Theo dõi đơn giá · Đồ thị
+/* Website theo dõi tồn kho – 2 tab: Đối chiếu hạn mức · Chưa mua
  * Đọc trực tiếp file "Tồn kho.xlsx": chỉ cần sửa và lưu Excel, website tự cập nhật
  * (khi mở trang và mỗi phút một lần).
  */
@@ -7,28 +7,15 @@
 /* ===== Thiết lập (có thể sửa) ===== */
 const CAU_HINH = {
   nguon: '../Tồn kho.xlsx',            // đường dẫn tới file Excel, tính từ index.html
-  tenDuAn: 'Preschool Q2 · Elec/ELV',  // hiện cạnh tiêu đề mỗi tab ('' để ẩn)
-  nguongSapHet: 2,                      // tồn <= số này thì báo "Sắp hết"
   tuCapNhatGiay: 30,                    // bao lâu kiểm tra dữ liệu mới một lần
 };
 
 /* ---------------- Tiện ích ---------------- */
-const DAY = 86400000;
-const nf = new Intl.NumberFormat('en-US');
-const fmtNum = v => (v == null || isNaN(v)) ? '–' : nf.format(Math.round(v));
 const norm = s => String(s ?? '').normalize('NFC').trim().toLowerCase();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function num(v) {
   if (typeof v === 'number' && isFinite(v)) return v;
   if (typeof v === 'string') { const t = v.replace(/,/g, '').trim(); if (t !== '' && !isNaN(+t)) return +t; }
-  return null;
-}
-function toMs(v) {                                   // ngày Excel -> mốc UTC (ms)
-  if (typeof v === 'number' && v > 20000 && v < 80000) return Math.round((v - 25569) * DAY);
-  if (typeof v === 'string') {
-    const m = v.trim().match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);       // mm/dd/yyyy
-    if (m) return Date.UTC(+m[3], +m[1] - 1, +m[2]);
-  }
   return null;
 }
 function fmtDate(ms) {
@@ -60,84 +47,42 @@ function headerRow(book, ws, R) {
       if (norm(book.get(ws, r, c)) === 'tên hàng') return r;
   return -1;
 }
-function readCodes(book) {                           // Mã hàng lấy từ sheet Nhập
-  const ws = book.sheet('Nhập'), map = new Map();
-  if (!ws || !ws['!ref']) return map;
+function buildModel(buf) {                           // các dòng đã mua trong sheet Nhập
+  const book = readWorkbook(buf), ws = book.sheet('Nhập');
+  if (!ws || !ws['!ref']) throw new Error('Không tìm thấy sheet "Nhập" trong file Excel.');
   const R = XLSX.utils.decode_range(ws['!ref']), hr = headerRow(book, ws, R);
-  if (hr < 0) return map;
-  let cName = -1, cCode = -1;
-  for (let c = R.s.c; c <= R.e.c; c++) {
-    const h = norm(book.get(ws, hr, c));
-    if (h === 'tên hàng') cName = c;
-    if (h === 'mã hàng') cCode = c;
-  }
-  if (cName < 0 || cCode < 0) return map;
-  for (let r = hr + 1; r <= R.e.r; r++) {
-    const n = book.get(ws, r, cName), code = book.get(ws, r, cCode);
-    if (n && code && !map.has(norm(n))) map.set(norm(n), String(code).trim());
-  }
-  return map;
-}
-
-function buildModel(buf) {
-  const book = readWorkbook(buf);
-  const ws = book.sheet('Theo dõi tồn'), wp = book.sheet('Theo dõi đơn giá');
-  if (!ws || !ws['!ref']) throw new Error('Không tìm thấy sheet "Theo dõi tồn" trong file Excel.');
-  const R = XLSX.utils.decode_range(ws['!ref']);
-  const hr = headerRow(book, ws, R);
-  if (hr < 0) throw new Error('Sheet "Theo dõi tồn" không có cột "Tên hàng".');
-  let cName = -1, cUnit = -1;
-  for (let c = R.s.c; c <= R.e.c; c++) {
-    const h = norm(book.get(ws, hr, c));
-    if (h === 'tên hàng') cName = c;
-    if (h === 'đvt') cUnit = c;
-  }
-  const dates = [];
-  for (let c = Math.max(cName, cUnit) + 1; c <= R.e.c; c++) {
-    const ms = toMs(book.get(ws, hr, c));
-    if (ms != null) dates.push({ c, ms });
-  }
-  dates.sort((a, b) => a.ms - b.ms);
-  const codes = readCodes(book);
+  if (hr < 0) throw new Error('Sheet "Nhập" không có cột "Tên hàng".');
+  const col = {};
+  for (let c = R.s.c; c <= R.e.c; c++) col[norm(book.get(ws, hr, c))] = c;
+  if (col['số lượng'] == null) throw new Error('Sheet "Nhập" không có cột "Số lượng".');
+  const at = (r, h) => (col[h] == null ? null : book.get(ws, r, col[h]));
   const items = [];
   for (let r = hr + 1; r <= R.e.r; r++) {
-    const name = book.get(ws, r, cName);
-    if (name == null || String(name).trim() === '') continue;
-    const qty = dates.map(d => num(book.get(ws, r, d.c)));
-    const price = dates.map(d => (wp ? num(book.get(wp, r, d.c)) : null));
-    const it = {
-      key: String(items.length + 1),
-      name: String(name).trim(),
-      unit: cUnit >= 0 ? String(book.get(ws, r, cUnit) ?? '').trim() : '',
-      code: codes.get(norm(name)) || '',
-      qty, price,
-      qtyPts: dates.map((d, i) => ({ x: d.ms, y: qty[i] })).filter(p => p.y != null),
-      pricePts: dates.map((d, i) => ({ x: d.ms, y: price[i] })).filter(p => p.y != null),
-    };
-    const q = it.qtyPts, p = it.pricePts;
-    it.cur = q.length ? q[q.length - 1].y : null;
-    it.prev = q.length > 1 ? q[q.length - 2].y : null;
-    it.curPrice = p.length ? p[p.length - 1].y : null;
-    it.firstPrice = p.length ? p[0].y : null;
-    it.value = it.cur != null && it.curPrice != null ? it.cur * it.curPrice : null;
-    items.push(it);
+    const name = String(at(r, 'tên hàng') ?? '').trim();
+    if (name) items.push({ name, code: String(at(r, 'mã hàng') ?? '').trim(), unit: norm(at(r, 'đvt')), qty: num(at(r, 'số lượng')) || 0 });
   }
-  // chỉ giữ những cột ngày có ít nhất một số liệu
-  const used = dates.map((d, i) => items.some(it => it.qty[i] != null || it.price[i] != null));
-  const keep = i => used[i];
-  for (const it of items) { it.qty = it.qty.filter((_, i) => keep(i)); it.price = it.price.filter((_, i) => keep(i)); }
-  return { dates: dates.filter((_, i) => keep(i)).map(d => d.ms), items };
+  return { items };
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { buildModel, fmtDate };
+/* So một dòng dự toán với hàng đã mua: chua | xacnhan | thieu | lo | du */
+function doiChieu(h, items) {
+  const tim = re => items.filter(i => re.test(norm(i.code + ' ' + i.name)));
+  const hits = tim(h.khop);
+  const mua = hits.reduce((s, i) => s + i.qty * (h.cuon && i.unit === 'cuộn' ? h.cuon : 1), 0);
+  let tt = 'chua';
+  if (hits.length) tt = h.lo ? 'lo' : mua >= h.sl ? 'du' : 'thieu';
+  else if (h.tuong && tim(h.tuong).length) tt = 'xacnhan';
+  return { ...h, tt, mua, hits, tien: h.sl * h.gia, thieu: Math.max(0, h.sl - mua) };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { buildModel, doiChieu };
 
 /* ================= Giao diện ================= */
 if (typeof window !== 'undefined') (() => {
   const $ = s => document.querySelector(s);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TABS = ['han-muc', 'ton', 'gia', 'do-thi'];
-  const T = CAU_HINH.nguongSapHet;
-  const state = { data: null, sig: '', tab: null, selected: '1', search: { ton: '', gia: '' }, changed: new Set(), charts: {}, modified: null };
+  const TABS = ['han-muc', 'chua-mua'];
+  const state = { data: null, sig: '', tab: null, search: '', modified: null };
 
   /* ---- Hạt sáng chuyển động trên nền ---- */
   function particles() {
@@ -174,24 +119,6 @@ if (typeof window !== 'undefined') (() => {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   }
-  function countUp(el, to, fmt = fmtNum) {
-    if (reduceMotion || to == null || isNaN(to)) { el.textContent = fmt(to); return; }
-    const t0 = performance.now(), dur = 1100;
-    const step = now => {
-      const k = Math.min(1, (now - t0) / dur);
-      el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  function totals(el, boxes) {
-    el.innerHTML = boxes.map(([label, , cls], i) => `<div class="${cls || ''}" style="--i:${i}"><span>${label}</span><strong></strong></div>`).join('');
-    el.querySelectorAll('strong').forEach((s, i) => {
-      const v = boxes[i][1];
-      if (typeof v === 'number') countUp(s, v); else s.textContent = v;
-    });
-  }
-
   /* ---- Tải dữ liệu ----
    * - Trên máy chủ (http/https): đọc file Excel theo CAU_HINH.nguon.
    * - Mở trực tiếp index.html (file:///): trình duyệt chặn tự đọc file, nên người dùng chọn file một lần;
@@ -254,7 +181,7 @@ if (typeof window !== 'undefined') (() => {
 
   async function load(isAuto) {
     try {
-      if (!window.XLSX || !window.Chart) throw new Error('Không tải được thư viện. Kiểm tra kết nối Internet rồi tải lại trang.');
+      if (!window.XLSX || !window.DU_TOAN) throw new Error('Không tải được thư viện. Kiểm tra kết nối Internet rồi tải lại trang.');
       const got = await getExcel(isAuto);
       if (!got) { $('#localBox').hidden = false; return; }
       $('#localBox').hidden = true;
@@ -262,21 +189,13 @@ if (typeof window !== 'undefined') (() => {
       try { model = buildModel(got.buf); }
       catch (e) { if (isAuto) return; throw e; }     // Excel đang lưu dở – lần sau đọc lại
       if (got.modified) state.modified = got.modified;
-      const sig = JSON.stringify([model.dates, model.items.map(i => [i.name, i.unit, i.code, i.qty, i.price])]);
+      const sig = JSON.stringify(model.items);
       if (sig === state.sig) return;
-      const prev = state.data;
-      state.changed = new Set();
-      if (prev) {
-        const pm = new Map(prev.items.map(i => [norm(i.name), JSON.stringify([i.qty, i.price])]));
-        for (const i of model.items) if (pm.get(norm(i.name)) !== JSON.stringify([i.qty, i.price])) state.changed.add(i.key);
-      }
       state.sig = sig; state.data = model;
-      if (!model.items.some(i => i.key === state.selected)) state.selected = model.items[0] ? model.items[0].key : null;
       $('#errorBox').hidden = true;
-      fillSelect();
       renderFooter();
       if (!state.tab) route(); else renderTab(state.tab, false);
-      if (isAuto) toast(state.changed.size ? `Dữ liệu vừa cập nhật · ${state.changed.size} vật liệu thay đổi` : 'Dữ liệu vừa cập nhật');
+      if (isAuto) toast('Dữ liệu vừa cập nhật');
     } catch (e) {
       console.error(e);
       if (!state.data && !isAuto) { $('#errorBox').textContent = e.message; $('#errorBox').hidden = false; }
@@ -287,27 +206,17 @@ if (typeof window !== 'undefined') (() => {
 
   function renderFooter() {
     const d = state.modified;
-    const last = state.data.dates[state.data.dates.length - 1];
     $('#updated').textContent = d && !isNaN(d)
       ? `cập nhật lúc ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${fmtDate(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))}`
-      : `kiểm kho gần nhất ${fmtDate(last)}`;
-    document.querySelectorAll('.project').forEach(p => { p.textContent = CAU_HINH.tenDuAn; });
+      : '–';
   }
 
-  /* ---- Điều hướng tab (#ton, #gia, #do-thi, #do-thi/3) ---- */
+  /* ---- Điều hướng tab (#han-muc, #chua-mua) ---- */
   function route() {
-    if (!state.data) {
-      const [requested] = location.hash.replace('#', '').split('/');
-      if (requested === 'han-muc' || !requested) showTab('han-muc');
-      return;
-    }
-    const [tab, key] = location.hash.replace('#', '').split('/');
-    const t = TABS.includes(tab) ? tab : 'han-muc';
-    if (t === 'do-thi' && key && state.data && state.data.items.some(i => i.key === key)) state.selected = key;
-    showTab(t);
+    const tab = location.hash.replace('#', '');
+    showTab(TABS.includes(tab) ? tab : 'han-muc');
   }
   function showTab(tab) {
-    if (!state.data && tab !== 'han-muc') return;
     const changed = tab !== state.tab;
     state.tab = tab;
     TABS.forEach(t => { $('#tab-' + t).hidden = t !== tab; });
@@ -330,185 +239,43 @@ if (typeof window !== 'undefined') (() => {
   function renderTab(tab, animate) {
     const sec = $('#tab-' + tab);
     if (animate) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
-    if (tab === 'han-muc') return;
-    if (tab === 'ton') renderTon();
-    if (tab === 'gia') renderGia();
-    if (tab === 'do-thi') renderChartTab(animate);
+    if (tab === 'chua-mua' && state.data) renderChuaMua();
   }
 
-  /* ---- Trạng thái tồn ---- */
-  const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>';
-  const ICON_OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>';
-  const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>';
-  const status = it => it.cur == null ? 'none' : it.cur <= 0 ? 'out' : it.cur <= T ? 'low' : 'ok';
-  function badge(it) {
-    switch (status(it)) {
-      case 'out': return `<span class="badge out">${ICON_OUT}Hết hàng</span>`;
-      case 'low': return `<span class="badge low">${ICON_WARN}Sắp hết</span>`;
-      case 'ok': return `<span class="badge ok">${ICON_OK}Còn hàng</span>`;
-      default: return '<span class="empty-cell">–</span>';
-    }
-  }
+  /* ---- Tab: Chưa mua ---- */
+  const vnd = v => new Intl.NumberFormat('vi-VN').format(Math.round(v));
+  const sl = (v, dvt) => `${vnd(v)} ${dvt}`;
+  const tenO = h => `<td class="cell-name">${esc(h.ten)}${h.ma ? `<span class="code">${esc(h.ma)}</span>` : ''}</td>`;
+  const bang = (dau, than, cot) => `<thead><tr>${dau}</tr></thead><tbody>${than || `<tr class="empty-row"><td colspan="${cot}">Không có mặt hàng</td></tr>`}</tbody>`;
 
-  function filtered(tab) {
-    const q = norm(state.search[tab]);
-    return state.data.items.filter(it => !q || norm(it.name).includes(q) || norm(it.code).includes(q));
-  }
-  function nameCell(it) {
-    return `<td class="cell-name">${esc(it.name)}${it.code ? `<span class="code">${esc(it.code)}</span>` : ''}</td>`;
-  }
-  const emptyRow = cols => `<tr class="empty-row"><td colspan="${cols}">Không có vật liệu phù hợp</td></tr>`;
+  function renderChuaMua() {
+    const nhom = window.DU_TOAN.map(n => ({ nhom: n.nhom, hang: n.hang.map(h => doiChieu(h, state.data.items)) }));
+    const all = nhom.flatMap(n => n.hang), loc = tt => all.filter(h => h.tt === tt);
+    const tong = ds => ds.reduce((s, h) => s + h.tien, 0);
+    const dong = ds => ds.reduce((s, h) => s + (h.dong || 1), 0);
+    const chua = loc('chua');
+    $('#totChua').innerHTML = [
+      ['Chưa mua', `${dong(chua)} / ${dong(all)} dòng vật tư`, 'grand-total'],
+      ['Ngân sách chưa mua (chưa VAT)', `${vnd(tong(chua))} đ`],
+      ['Cần xác nhận', `${loc('xacnhan').length} mặt hàng`, 'warn'],
+      ['Mua chưa đủ', `${loc('thieu').length} mặt hàng`],
+    ].map(([a, b, k], i) => `<div class="${k || ''}" style="--i:${i}"><span>${a}</span><strong>${b}</strong></div>`).join('');
 
-  /* ---- Tab 1: Theo dõi tồn ---- */
-  function renderTon() {
-    const { items, dates } = state.data;
-    const low = items.filter(i => status(i) === 'low').length, out = items.filter(i => status(i) === 'out').length;
-    totals($('#totTon'), [
-      ['Số vật liệu', items.length],
-      ['Kiểm kho gần nhất', fmtDate(dates[dates.length - 1]), 'grand-total'],
-      [`Sắp hết (≤ ${T}) / Hết hàng`, `${low} / ${out}`, low + out ? 'warn' : ''],
-    ]);
-    const rows = filtered('ton');
-    const last = dates.length - 1;
-    $('#tblTon').innerHTML = `<thead><tr><th class="num">STT</th><th class="cell-name">Tên hàng</th><th class="num">ĐVT</th>
-      ${dates.map((d, i) => `<th class="val${i === last ? ' latest' : ''}">${fmtDate(d)}</th>`).join('')}
-      <th class="num">Trạng thái</th></tr></thead>
-      <tbody>${rows.length ? rows.map((it, n) => `<tr data-key="${it.key}" tabindex="0" style="--i:${n}" class="${state.changed.has(it.key) ? 'flash' : ''}">
-        <td class="num">${it.key}</td>${nameCell(it)}<td class="num">${esc(it.unit)}</td>
-        ${it.qty.map((v, i) => `<td class="val${i === last ? ' latest' : ''}${v == null ? ' empty-cell' : ''}">${fmtNum(v)}${i === last ? delta(it) : ''}</td>`).join('')}
-        <td class="num">${badge(it)}</td></tr>`).join('') : emptyRow(dates.length + 4)}</tbody>`;
-  }
-  function delta(it) {
-    if (it.prev == null || it.cur == null || it.cur === it.prev || it.qty[it.qty.length - 1] == null) return '';
-    const d = it.cur - it.prev;
-    return ` <small class="${d > 0 ? 'down' : 'up'}" title="So với lần kiểm kho trước">${d > 0 ? '▲' : '▼'}${fmtNum(Math.abs(d))}</small>`;
-  }
+    const q = norm(state.search);
+    const hop = n => h => h.tt === 'chua' && (!q || norm(`${h.ten} ${h.ma} ${n}`).includes(q));
+    $('#tblChua').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="num">Số lượng cần mua</th><th class="val">Đơn giá dự toán</th><th class="val">Thành tiền (đ)</th>',
+      nhom.map(n => ({ ...n, hang: n.hang.filter(hop(n.nhom)) })).filter(n => n.hang.length).map(n =>
+        `<tr class="group-row"><td class="cell-name">${esc(n.nhom)}</td><td class="num">${n.hang.length} mặt hàng</td><td></td><td class="val">${vnd(tong(n.hang))}</td></tr>`
+        + n.hang.map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="val">${vnd(h.gia)}</td><td class="val">${vnd(h.tien)}</td></tr>`).join('')).join(''), 4);
 
-  /* ---- Tab 2: Theo dõi đơn giá ---- */
-  function renderGia() {
-    const { items, dates } = state.data;
-    const total = items.reduce((s, i) => s + (i.value || 0), 0);
-    const buys = items.reduce((s, i) => s + i.pricePts.length, 0);
-    const up = items.filter(i => i.firstPrice && i.curPrice > i.firstPrice).length;
-    totals($('#totGia'), [
-      ['Số vật liệu', items.length],
-      ['Số lần ghi giá', buys],
-      ['Vật liệu tăng giá', up, up ? 'warn' : ''],
-      ['Giá trị tồn kho (VNĐ)', total, 'grand-total'],
-    ]);
-    const rows = filtered('gia');
-    const last = dates.length - 1;
-    $('#tblGia').innerHTML = `<thead><tr><th class="num">STT</th><th class="cell-name">Tên hàng</th><th class="num">ĐVT</th>
-      ${dates.map((d, i) => `<th class="val${i === last ? ' latest' : ''}">${fmtDate(d)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.length ? rows.map((it, n) => `<tr data-key="${it.key}" tabindex="0" style="--i:${n}" class="${state.changed.has(it.key) ? 'flash' : ''}">
-          <td class="num">${it.key}</td>${nameCell(it)}<td class="num">${esc(it.unit)}</td>
-          ${it.price.map((v, i) => `<td class="val${i === last ? ' latest' : ''}${v == null ? ' empty-cell' : ''}">${fmtNum(v)}</td>`).join('')}</tr>`).join('')
-        : emptyRow(dates.length + 3)}</tbody>`;
-  }
+    $('#tblXacNhan').innerHTML = bang('<th class="cell-name">Mặt hàng dự toán</th><th class="num">Số lượng</th><th class="val">Thành tiền (đ)</th><th>Cần kiểm tra</th>',
+      loc('xacnhan').map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="val">${vnd(h.tien)}</td><td class="cell-note">${esc(h.ghiChu)}</td></tr>`).join(''), 4);
 
-  /* ---- Tab 3: Đồ thị ---- */
-  function fillSelect() {
-    const sel = $('#itemSelect');
-    sel.innerHTML = state.data.items.map(it => `<option value="${it.key}">${it.key}. ${esc(it.name)}</option>`).join('');
-    sel.value = state.selected;
-  }
-  function renderChartTab(animate) {
-    const it = state.data.items.find(i => i.key === state.selected);
-    $('#itemSelect').value = state.selected;
-    if (!it) return;
-    totals($('#totChart'), [
-      [`Tồn hiện tại (${it.unit || 'ĐVT'})`, it.cur],
-      ['Đơn giá gần nhất', it.curPrice],
-      ['Giá trị tồn (VNĐ)', it.value, 'grand-total'],
-      ['Trạng thái', { ok: 'Còn hàng', low: 'Sắp hết', out: 'Hết hàng', none: '–' }[status(it)], status(it) === 'ok' || status(it) === 'none' ? '' : 'warn'],
-    ]);
-    if (!animate) document.querySelectorAll('.chart-card').forEach(c => { c.classList.remove('chart-swap'); void c.offsetWidth; c.classList.add('chart-swap'); });
-    const draw = () => {
-      drawChart('qty', '#qtyChart', it.qtyPts, '#7cf03d', 'Tồn', it.unit);
-      drawChart('price', '#priceChart', it.pricePts, '#3dc8f0', 'Đơn giá', 'đ');
-    };
-    // đợi font tải xong để đo nhãn trục cho đúng (tránh nhãn bị cắt)
-    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(draw); else draw();
-  }
-  function selectItem(key, goToChart) {
-    if (!key) return;
-    state.selected = key;
-    if (goToChart) { location.hash = 'do-thi/' + key; return; }
-    history.replaceState(null, '', '#do-thi/' + key);
-    renderChartTab(false);
-  }
+    $('#tblThieu').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="num">Dự toán</th><th class="num">Đã mua</th><th class="num">Còn thiếu</th><th class="val">Tiền phần thiếu (đ)</th><th>Ghi chú</th>',
+      loc('thieu').map(h => `<tr>${tenO(h)}<td class="num">${sl(h.sl, h.dvt)}</td><td class="num">${sl(h.mua, h.dvt)}</td><td class="num remaining">${sl(h.thieu, h.dvt)}</td><td class="val">${vnd(h.thieu * h.gia)}</td><td class="cell-note">${esc(h.ghiChu || '')}</td></tr>`).join(''), 6);
 
-  const glow = {                                     // vẽ đường có ánh sáng neon
-    id: 'glow',
-    beforeDatasetDraw(chart, args) { const c = chart.ctx; c.save(); c.shadowColor = args.meta.dataset.options.borderColor; c.shadowBlur = 14; },
-    afterDatasetDraw(chart) { chart.ctx.restore(); },
-  };
-  function drawChart(key, sel, pts, color, label, unit) {
-    if (state.charts[key]) { state.charts[key].destroy(); delete state.charts[key]; }
-    const canvas = $(sel);
-    canvas.parentElement.querySelector('.chart-empty').hidden = pts.length > 0;
-    canvas.style.visibility = pts.length ? 'visible' : 'hidden';
-    if (!pts.length) return;
-    const xs = pts.map(p => p.x);
-    const minX = Math.min(...xs) - 7 * DAY, maxX = Math.max(...xs) + 7 * DAY;
-    const stepDays = Math.max(1, Math.ceil((maxX - minX) / DAY / 6));
-    const fewDates = xs.length <= 8;                   // ít lần kiểm kho: ghi đúng các ngày đó trên trục
-    const rgba = a => color.replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgba(${parseInt(r, 16)},${parseInt(g, 16)},${parseInt(b, 16)},${a})`);
-    state.charts[key] = new Chart(canvas, {
-      type: 'line',
-      plugins: [glow],
-      data: {
-        datasets: [{
-          label, data: pts, borderColor: color, borderWidth: 2.5, tension: 0, fill: 'start',
-          backgroundColor: c => {
-            const a = c.chart.chartArea;
-            if (!a) return rgba(.12);
-            const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
-            g.addColorStop(0, rgba(.3)); g.addColorStop(1, rgba(0));
-            return g;
-          },
-          pointRadius: 5.5, pointHoverRadius: 9, pointHitRadius: 20,
-          pointBackgroundColor: color, pointBorderColor: '#323946', pointBorderWidth: 2,
-        }],
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        animation: reduceMotion ? false : { duration: 900, easing: 'easeOutCubic' },
-        animations: reduceMotion ? {} : {
-          y: {
-            duration: 1100, easing: 'easeOutBack',
-            from: c => {
-              if (c.type === 'data' && c.mode === 'default' && !c.grown) { c.grown = true; return c.chart.scales.y.getPixelForValue(0); }
-            },
-            delay: c => (c.type === 'data' && c.mode === 'default' ? c.dataIndex * 120 : 0),
-          },
-        },
-        layout: { padding: { left: 4, right: 8 } },
-        interaction: { mode: 'nearest', intersect: false, axis: 'x' },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: '#1f242d', borderColor: color, borderWidth: 1, titleColor: color, bodyColor: '#fff',
-            padding: 12, cornerRadius: 10, displayColors: false,
-            titleFont: { family: 'Be Vietnam Pro', weight: '500' }, bodyFont: { family: 'Be Vietnam Pro' },
-            callbacks: { title: i => fmtDate(i[0].parsed.x), label: i => `${label}: ${fmtNum(i.parsed.y)} ${unit}`.trim() },
-          },
-        },
-        scales: {
-          x: {
-            type: 'linear', min: minX, max: maxX,
-            grid: { color: 'rgba(255,255,255,.04)' }, border: { color: 'rgba(255,255,255,.12)' },
-            afterBuildTicks: axis => { if (fewDates) axis.ticks = xs.map(v => ({ value: v })); },
-            ticks: { color: 'rgba(255,255,255,.6)', stepSize: stepDays * DAY, maxRotation: 0, autoSkipPadding: 14, callback: v => fmtDate(v), font: { family: 'Be Vietnam Pro', size: 11 } },
-          },
-          y: {
-            beginAtZero: true, grace: '12%',
-            grid: { color: 'rgba(255,255,255,.06)' }, border: { display: false },
-            ticks: { color: 'rgba(255,255,255,.6)', maxTicksLimit: 6, precision: 0, callback: v => fmtNum(v), font: { family: 'Be Vietnam Pro', size: 11 } },
-          },
-        },
-      },
-    });
+    $('#tblLo').innerHTML = bang('<th class="cell-name">Mặt hàng</th><th class="val">Dự toán (đ)</th><th>Hàng liên quan đã mua</th>',
+      loc('lo').map(h => `<tr>${tenO(h)}<td class="val">${vnd(h.tien)}</td><td class="cell-note">${esc([...new Set(h.hits.map(i => i.name))].join(', '))}</td></tr>`).join(''), 3);
   }
 
   /* ---- Sự kiện ---- */
@@ -519,27 +286,7 @@ if (typeof window !== 'undefined') (() => {
       const open = $('#nav').classList.toggle('active');
       $('.menu-icon').setAttribute('aria-expanded', String(open));
     });
-    document.querySelectorAll('input[data-search]').forEach(inp => inp.addEventListener('input', () => {
-      state.search[inp.dataset.search] = inp.value; state.changed = new Set();
-      inp.dataset.search === 'ton' ? renderTon() : renderGia();
-    }));
-    ['#tblTon', '#tblGia'].forEach(id => {
-      const t = $(id);
-      t.addEventListener('click', e => { const tr = e.target.closest('tr[data-key]'); if (tr) selectItem(tr.dataset.key, true); });
-      t.addEventListener('keydown', e => {
-        const tr = e.target.closest('tr[data-key]'); if (!tr) return;
-        if (e.key === 'Enter') { e.preventDefault(); selectItem(tr.dataset.key, true); }
-        if (e.key === 'ArrowDown' && tr.nextElementSibling) { e.preventDefault(); tr.nextElementSibling.focus(); }
-        if (e.key === 'ArrowUp' && tr.previousElementSibling) { e.preventDefault(); tr.previousElementSibling.focus(); }
-      });
-    });
-    $('#itemSelect').addEventListener('change', e => selectItem(e.target.value, false));
-    const step = d => {
-      const items = state.data.items, i = items.findIndex(x => x.key === state.selected);
-      selectItem(items[(i + d + items.length) % items.length].key, false);
-    };
-    $('#prevBtn').addEventListener('click', () => step(-1));
-    $('#nextBtn').addEventListener('click', () => step(1));
+    $('#timChua').addEventListener('input', e => { state.search = e.target.value; if (state.data) renderChuaMua(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && state.data) load(true); });
     $('#pickBtn').addEventListener('click', pickFile);
     $('#fileInput').addEventListener('change', e => {
