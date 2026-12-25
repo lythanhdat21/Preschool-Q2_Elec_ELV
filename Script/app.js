@@ -59,7 +59,7 @@ function buildModel(buf) {                           // các dòng đã mua tron
   const items = [];
   for (let r = hr + 1; r <= R.e.r; r++) {
     const name = String(at(r, 'tên hàng') ?? '').trim();
-    if (name) items.push({ name, code: String(at(r, 'mã hàng') ?? '').trim(), unit: norm(at(r, 'đvt')), qty: num(at(r, 'số lượng')) || 0 });
+    if (name) items.push({ name, code: String(at(r, 'mã hàng') ?? '').trim(), unit: norm(at(r, 'đvt')), qty: num(at(r, 'số lượng')) || 0, price: num(at(r, 'đơn giá')) });
   }
   return { items };
 }
@@ -69,10 +69,12 @@ function doiChieu(h, items) {
   const tim = re => items.filter(i => re.test(norm(i.code + ' ' + i.name)));
   const hits = tim(h.khop);
   const mua = hits.reduce((s, i) => s + i.qty * (h.cuon && i.unit === 'cuộn' ? h.cuon : 1), 0);
+  // tiền đã mua (theo đơn giá ghi trong sheet Nhập); null nếu có dòng chưa ghi đơn giá
+  const daChi = hits.some(i => i.price == null) ? null : hits.reduce((s, i) => s + i.qty * i.price, 0);
   let tt = 'chua';
   if (hits.length) tt = h.lo ? 'lo' : mua >= h.sl ? 'du' : 'thieu';
   else if (h.tuong && tim(h.tuong).length) tt = 'xacnhan';
-  return { ...h, tt, mua, hits, tien: h.sl * h.gia, thieu: Math.max(0, h.sl - mua) };
+  return { ...h, tt, mua, daChi, hits, tien: h.sl * h.gia, thieu: Math.max(0, h.sl - mua) };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { buildModel, doiChieu };
@@ -239,27 +241,62 @@ if (typeof window !== 'undefined') (() => {
   function renderTab(tab, animate) {
     const sec = $('#tab-' + tab);
     if (animate) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
-    if (tab === 'chua-mua' && state.data) renderChuaMua();
+    if (!state.data) return;
+    if (tab === 'han-muc') renderHanMuc(); else renderChuaMua();
   }
 
-  /* ---- Tab: Chưa mua ---- */
   const vnd = v => new Intl.NumberFormat('vi-VN').format(Math.round(v));
   const sl = (v, dvt) => `${vnd(v)} ${dvt}`;
   const tenO = h => `<td class="cell-name">${esc(h.ten)}${h.ma ? `<span class="code">${esc(h.ma)}</span>` : ''}</td>`;
   const bang = (dau, than, cot) => `<thead><tr>${dau}</tr></thead><tbody>${than || `<tr class="empty-row"><td colspan="${cot}">Không có mặt hàng</td></tr>`}</tbody>`;
 
+  const doiChieuHet = () => window.DU_TOAN.map(n => ({ nhom: n.nhom, hang: n.hang.map(h => doiChieu(h, state.data.items)) }));
+  const oTong = (el, ds) => { el.innerHTML = ds.map(([a, b, k], i) => `<div class="${k || ''}" style="--i:${i}"><span>${a}</span><strong>${b}</strong></div>`).join(''); };
+  const cong = (ds, k) => ds.reduce((s, x) => s + x[k], 0);
+  const thanh = (v, cls = '') => `<div class="progress-wrap ${cls}"><span style="width:${Math.min(100, v * 100)}%"></span></div><small class="progress-label">${(v * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</small>`;
+
+  /* ---- Tab: Đối chiếu hạn mức ---- */
+  function renderHanMuc() {
+    const G = window.TONG_GOI, all = doiChieuHet().flatMap(n => n.hang);
+    const ds = all.filter(h => h.tt === 'du' || h.tt === 'thieu');
+    const vuot = ds.filter(h => h.mua > h.sl), coGia = ds.filter(h => h.daChi != null);
+    oTong($('#totHanMuc'), [
+      ['Dự toán vật tư (chưa VAT)', `${vnd(cong(G, 'vatTu'))} đ`, 'grand-total'],
+      ['Vượt số lượng', `${vuot.length} mặt hàng`, vuot.length ? 'warn' : ''],
+      ['Vượt tiền', `${coGia.filter(h => h.daChi > h.tien).length} / ${coGia.length} món có đơn giá`],
+    ]);
+    $('#tblHanMuc').innerHTML = bang('<th class="cell-name">Vật tư</th><th class="num">Dự toán</th><th class="num">Đã mua</th><th class="num">Còn / vượt</th><th>Tiến độ SL</th><th class="val">Hạn mức tiền (đ)</th><th class="val">Tiền đã mua (đ)</th><th class="val">Còn hạn mức (đ)</th><th>Tiến độ tiền</th>',
+      [...ds].sort((a, b) => b.mua / b.sl - a.mua / a.sl).map(h => {
+        const qua = h.mua > h.sl, co = h.daChi != null;
+        return `<tr>${tenO({ ...h, ma: [h.ma, h.ghiChu].filter(Boolean).join(' · ') })}<td class="num">${sl(h.sl, h.dvt)}</td><td class="num">${sl(h.mua, h.dvt)}</td>
+          <td class="num"><span class="status-pill ${qua ? 'status-over' : 'status-ok'}">${qua ? 'Vượt' : 'Còn'} ${sl(Math.abs(h.sl - h.mua), h.dvt)}</span></td><td>${thanh(h.mua / h.sl, qua ? 'over-progress' : '')}</td>
+          <td class="val">${vnd(h.tien)}</td><td class="val">${co ? vnd(h.daChi) : 'Chưa ghi giá'}</td><td class="val">${co ? vnd(h.tien - h.daChi) : '–'}</td>
+          <td>${co ? thanh(h.daChi / h.tien, 'money-progress') : '–'}</td></tr>`;
+      }).join('')
+      + (coGia.length ? `<tr class="group-row"><td class="cell-name">Cộng ${coGia.length} mặt hàng có đơn giá</td><td colspan="4"></td><td class="val">${vnd(cong(coGia, 'tien'))}</td><td class="val">${vnd(cong(coGia, 'daChi'))}</td><td class="val">${vnd(cong(coGia, 'tien') - cong(coGia, 'daChi'))}</td><td></td></tr>` : ''), 9);
+
+    const dongGoi = (ten, a, b, k = '') => `<tr class="${k}"><td class="cell-name">${esc(ten)}</td><td class="val">${vnd(a)}</td><td class="val">${vnd(b)}</td><td class="val">${vnd(a + b)}</td><td class="val">${vnd((a + b) * 1.08)}</td></tr>`;
+    $('#tblGoi').innerHTML = bang('<th class="cell-name">Hạng mục</th><th class="val">Vật tư (đ)</th><th class="val">Nhân công (đ)</th><th class="val">Trước VAT (đ)</th><th class="val">Sau VAT 8% (đ)</th>',
+      G.map(g => dongGoi(g.goi, g.vatTu, g.nhanCong)).join('') + dongGoi('Tổng cộng', cong(G, 'vatTu'), cong(G, 'nhanCong'), 'group-row'), 5);
+  }
+
+  /* ---- Tab: Chưa mua ---- */
   function renderChuaMua() {
-    const nhom = window.DU_TOAN.map(n => ({ nhom: n.nhom, hang: n.hang.map(h => doiChieu(h, state.data.items)) }));
+    const nhom = doiChieuHet();
     const all = nhom.flatMap(n => n.hang), loc = tt => all.filter(h => h.tt === tt);
     const tong = ds => ds.reduce((s, h) => s + h.tien, 0);
     const dong = ds => ds.reduce((s, h) => s + (h.dong || 1), 0);
     const chua = loc('chua');
-    $('#totChua').innerHTML = [
-      ['Chưa mua', `${dong(chua)} / ${dong(all)} dòng vật tư`, 'grand-total'],
-      ['Ngân sách chưa mua (chưa VAT)', `${vnd(tong(chua))} đ`],
-      ['Cần xác nhận', `${loc('xacnhan').length} mặt hàng`, 'warn'],
-      ['Mua chưa đủ', `${loc('thieu').length} mặt hàng`],
-    ].map(([a, b, k], i) => `<div class="${k || ''}" style="--i:${i}"><span>${a}</span><strong>${b}</strong></div>`).join('');
+    const thieu = loc('thieu'), tienThieu = thieu.reduce((s, h) => s + h.thieu * h.gia, 0);
+    oTong($('#totChua'), [
+      ['Chưa mua', `${dong(chua)} / ${dong(all)} dòng · ${vnd(tong(chua))} đ`],
+      ['Phần còn thiếu của hàng đã mua một phần', `${thieu.length} mặt hàng · ${vnd(tienThieu)} đ`],
+      ['Tổng ngân sách còn phải mua (chưa VAT)', `${vnd(tong(chua) + tienThieu)} đ`, 'grand-total'],
+    ]);
+    const nhomTT = [['Chưa mua', 'chua'], ['Cần xác nhận', 'xacnhan'], ['Mua chưa đủ số lượng', 'thieu'], ['Vật tư phụ tính theo lô, đã mua một số món', 'lo'], ['Đã mua đủ hoặc vượt', 'du']];
+    $('#tblTongKet').innerHTML = bang('<th class="cell-name">Tình trạng</th><th class="num">Số dòng dự toán</th><th class="val">Giá trị dự toán (đ)</th>',
+      nhomTT.map(([t, k]) => `<tr><td class="cell-name">${t}</td><td class="num">${dong(loc(k))}</td><td class="val">${vnd(tong(loc(k)))}</td></tr>`).join('')
+      + `<tr class="group-row"><td class="cell-name">Tổng vật tư theo báo giá revise 10</td><td class="num">${dong(all)}</td><td class="val">${vnd(tong(all))}</td></tr>`, 3);
 
     const q = norm(state.search);
     const hop = n => h => h.tt === 'chua' && (!q || norm(`${h.ten} ${h.ma} ${n}`).includes(q));

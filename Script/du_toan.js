@@ -7,6 +7,16 @@
  * lo    : dự toán ghi "1 lô", không so được số lượng
  * dong  : số dòng trong báo giá được gộp lại (mặc định 1)
  */
+/* Bảng "Tổng hợp" của cùng file: vật tư (A) và nhân công (B), chưa VAT */
+window.TONG_GOI = [
+  { goi: 'Dây điện đèn – quạt', vatTu: 79713600, nhanCong: 185105500 },
+  { goi: 'Hệ thống âm thanh PA', vatTu: 105802000, nhanCong: 42000000 },
+  { goi: 'Hệ thống Tel-Data', vatTu: 210864000, nhanCong: 56000000 },
+  { goi: 'Ổ cắm', vatTu: 38621600, nhanCong: 4780000 },
+  { goi: 'Chiếu sáng Façade & Landscape', vatTu: 80777000, nhanCong: 89191500 },
+  { goi: 'Cổng kiểm soát ra vào (Swing Barrier)', vatTu: 90000000, nhanCong: 4800000 },
+];
+
 window.DU_TOAN = [
   { nhom: 'Đèn – Quạt', hang: [
     { ten: 'Dây điện đơn CV 1.5 mm²', ma: 'Cadivi CV-1.5', dvt: 'm', sl: 3300, gia: 8855, cuon: 100, khop: /(^|[^cv])cv(\/lf)?[ -]*1[.,]5/ },
@@ -17,8 +27,8 @@ window.DU_TOAN = [
   ] },
   { nhom: 'Ổ cắm', hang: [
     { ten: 'Hạt ổ cắm đôi 3 chấu 16A', ma: 'Legrand 572633', dvt: 'hạt', sl: 98, gia: 195000, khop: /572633/ },
-    { ten: 'Mặt che chữ nhật 3 module', ma: 'Legrand 575011', dvt: 'cái', sl: 98, gia: 92500, khop: /575011/ },
-    { ten: 'Khung gá nâng đỡ thiết bị 3 module', ma: 'Legrand 576040', dvt: 'cái', sl: 98, gia: 49200, khop: /576040/ },
+    { ten: 'Mặt che chữ nhật 3 module', ma: 'Legrand 575011', dvt: 'cái', sl: 98, gia: 92500, khop: /575011/, ghiChu: '37 cái đi kèm 111 nút nhấn (phiếu 14), riêng phần ổ cắm vượt 9' },
+    { ten: 'Khung gá nâng đỡ thiết bị 3 module', ma: 'Legrand 576040', dvt: 'cái', sl: 98, gia: 49200, khop: /576040/, ghiChu: '37 cái đi kèm 111 nút nhấn (phiếu 14), riêng phần ổ cắm vượt 9' },
     { ten: 'Hộp ổ cắm bật âm bàn Pop-up 4 module', ma: 'Aluminium/Grey', dvt: 'bộ', sl: 9, gia: 280000, khop: /^(?!.*đế âm).*pop-?up/ },
     { ten: 'Hạt ổ cắm đơn 3 chấu 16A (cho hộp Pop-up)', ma: 'Pearl Grey', dvt: 'hạt', sl: 18, gia: 135000, khop: /ổ cắm đơn/ },
     { ten: 'Đế âm lắp âm bàn cho hộp Pop-up', ma: '', dvt: 'cái', sl: 9, gia: 75000, khop: /đế âm.*(pop-?up|âm bàn)/ },

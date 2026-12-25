@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
@@ -58,72 +58,23 @@
       <input id="fileInput" type="file" accept=".xlsx,.xlsm" hidden>
     </section>
 
-    <!-- TAB 0: ĐỐI CHIẾU HẠN MỨC NGÂN SÁCH -->
+    <!-- TAB 0: ĐỐI CHIẾU HẠN MỨC (dự toán ở du_toan.js, hàng đã mua đọc từ sheet Nhập) -->
     <section class="doc-tab budget-tab" id="tab-han-muc" hidden>
       <div class="budget-heading">
         <div>
-          <span class="eyebrow">NGÂN SÁCH A · MUA HÀNG THỰC TẾ</span>
           <h2>Đối chiếu hạn mức vật tư</h2>
-          <p class="muted">Các mặt hàng đã mua đang nằm trong ngân sách số lượng hay đã vượt dự toán?</p>
+          <p class="muted">Dự toán: Presup_Tổng hợp báo giá revise 10 (Ký nhận).xlsx</p>
         </div>
-        <div class="source-chip"><b>Ghi chú:</b> A = Presup_Tổng hợp báo giá (A. Phi, A. Huân, Đạt họp).xlsx</div>
+        <div class="totals-box" id="totHanMuc"></div>
       </div>
-
-      <article class="budget-alert-card">
-        <div class="alert-symbol" aria-hidden="true">!</div>
-        <div class="alert-copy">
-          <div class="alert-title-row"><h3>Đã vượt số lượng dự toán</h3><span class="status-pill status-over">3 mặt hàng</span></div>
-          <p>Nhóm ổ cắm Legrand đã mua vượt số lượng ở cả ba mã đối chiếu. File mua hàng chưa ghi đơn giá nên chưa xác định được phần vượt thành tiền.</p>
-        </div>
-      </article>
-
-      <div class="budget-over-grid">
-        <article class="budget-over-card">
-          <div class="over-card-top"><span class="product-code">572633</span><span class="status-pill status-over">Vượt 9</span></div>
-          <h3>Hạt ổ cắm đôi 3 chấu</h3>
-          <div class="compare-line"><span>Dự toán A</span><b>98 hạt</b></div>
-          <div class="compare-line actual"><span>Đã mua</span><b>107 hạt</b></div>
-          <div class="over-track"><span style="width:100%"></span><i style="left:91.6%"></i></div>
-          <small class="over-caption">Đã mua 109% hạn mức · chưa có đơn giá</small>
-        </article>
-        <article class="budget-over-card">
-          <div class="over-card-top"><span class="product-code">575011</span><span class="status-pill status-over">Vượt 46</span></div>
-          <h3>Mặt che ổ cắm</h3>
-          <div class="compare-line"><span>Dự toán A</span><b>98 cái</b></div>
-          <div class="compare-line actual"><span>Đã mua</span><b>144 cái</b></div>
-          <div class="over-track"><span style="width:100%"></span><i style="left:68.1%"></i></div>
-          <small class="over-caption">Đã mua 147% hạn mức · chưa có đơn giá</small>
-        </article>
-        <article class="budget-over-card">
-          <div class="over-card-top"><span class="product-code">576040</span><span class="status-pill status-over">Vượt 46</span></div>
-          <h3>Khung gá nâng đỡ thiết bị</h3>
-          <div class="compare-line"><span>Dự toán A</span><b>98 cái</b></div>
-          <div class="compare-line actual"><span>Đã mua</span><b>144 cái</b></div>
-          <div class="over-track"><span style="width:100%"></span><i style="left:68.1%"></i></div>
-          <small class="over-caption">Đã mua 147% hạn mức · chưa có đơn giá</small>
-        </article>
-      </div>
-
-      <aside class="budget-note">
-        <b>Cần xác nhận trước khi chốt phần vượt:</b> mô tả quy cách trong A và B có khác nhau. Hãy kiểm tra đúng cấu hình hàng đã mua; sau đó bổ sung đơn giá để xác định phần vượt ngân sách tiền.
-      </aside>
-
       <section class="budget-cable-section">
-        <div class="section-heading">
-          <div><h3>Dây điện · còn trong hạn mức</h3><p class="muted">Số lượng mua chưa chạm dự toán ở cả hai loại dây.</p></div>
-          <span class="status-pill status-ok">2 mặt hàng trong hạn mức</span>
-        </div>
-        <div class="table-scroll budget-table-scroll">
-          <table class="data-table budget-table">
-            <thead><tr><th>Vật tư</th><th class="num">Dự toán A</th><th class="num">Đã mua</th><th class="num">Còn theo SL</th><th>Tiến độ SL</th><th class="val">Hạn mức tiền A</th><th class="val">Đã mua</th><th class="val">Còn hạn mức tiền</th><th>Tiến độ tiền</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              <tr><td class="cell-name"><b>Dây điện CV 1.5 mm²</b><span class="code">Cấp nguồn đèn</span></td><td class="num">3.300 m</td><td class="num">600 m</td><td class="num remaining">2.700 m</td><td><div class="progress-wrap"><span style="width:18.2%"></span></div><small class="progress-label">18%</small></td><td class="val amount">29.221.500 đ</td><td class="val amount">4.445.200 đ</td><td class="val money-remaining">24.776.300 đ</td><td><div class="progress-wrap money-progress"><span style="width:15.2%"></span></div><small class="progress-label">15,2%</small></td><td><span class="status-pill status-ok">Trong hạn mức</span></td></tr>
-              <tr><td class="cell-name"><b>Dây điện CV 2.5 mm²</b><span class="code">Cấp nguồn quạt trần</span></td><td class="num">667 m</td><td class="num">200 m</td><td class="num remaining">467 m</td><td><div class="progress-wrap"><span style="width:30%"></span></div><small class="progress-label">30%</small></td><td class="val amount">9.204.600 đ</td><td class="val amount">2.449.440 đ</td><td class="val money-remaining">6.755.160 đ</td><td><div class="progress-wrap money-progress"><span style="width:26.6%"></span></div><small class="progress-label">26,6%</small></td><td><span class="status-pill status-ok">Trong hạn mức</span></td></tr>
-            </tbody>
-          </table>
-        </div>
+        <div class="section-heading"><div><h3>Hàng đã mua so với dự toán</h3><p class="muted">Tiền tính theo đơn giá chưa VAT. Vật tư phụ dự toán theo “lô” xem ở tab Chưa mua.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblHanMuc"></table></div>
       </section>
-      <div class="budget-footnote">Dữ liệu mua hàng lấy từ file <b>Tồn kho.xlsx</b>.</div>
+      <section class="budget-cable-section">
+        <div class="section-heading"><div><h3>Dự toán theo hạng mục</h3><p class="muted">Số liệu bảng Tổng hợp của báo giá revise 10.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblGoi"></table></div>
+      </section>
     </section>
 
     <!-- TAB 1: CHƯA MUA (dự toán ở du_toan.js, hàng đã mua đọc từ sheet Nhập) -->
@@ -154,7 +105,11 @@
         <div class="section-heading"><div><h3>Vật tư phụ tính theo lô</h3><p class="muted">Đã mua một số món. Dự toán chỉ ghi “lô” nên không xác định được còn thiếu bao nhiêu.</p></div></div>
         <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblLo"></table></div>
       </section>
-      <div class="budget-footnote">Không gồm nhân công. Đơn giá là giá dự toán, chưa VAT.</div>
+      <section class="budget-cable-section">
+        <div class="section-heading"><div><h3>Tổng kết dự toán vật tư</h3><p class="muted">Năm nhóm cộng lại bằng tổng vật tư của báo giá.</p></div></div>
+        <div class="table-scroll budget-table-scroll"><table class="data-table buy-table" id="tblTongKet"></table></div>
+      </section>
+      <div class="budget-footnote">Không gồm nhân công. Đơn giá là giá dự toán, chưa VAT. Ngân sách còn phải mua chưa tính nhóm Cần xác nhận và vật tư phụ theo lô.</div>
     </section>
   </main>
 
@@ -166,7 +121,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="data.js"></script>
-  <script src="du_toan.js?v=1"></script>
-  <script src="app.js?v=5"></script>
+  <script src="du_toan.js?v=2"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
